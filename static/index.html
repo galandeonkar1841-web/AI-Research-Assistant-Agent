@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Research Agent</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0d0d0d;
+    --paper: #f5f0e8;
+    --cream: #ede8dc;
+    --accent: #c84b2f;
+    --accent2: #2d6a4f;
+    --muted: #8a8070;
+    --border: #d4cfc4;
+    --tool-bg: #1a1a1a;
+    --tool-text: #e8e0d0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
+
+  /* ── Header ── */
+  header {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 1.5rem 2rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
+    border-bottom: 3px solid var(--accent);
+  }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+  }
+  header span {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ── Layout ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    height: calc(100vh - 68px);
+    overflow: hidden;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--cream);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .sidebar-section {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-section label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-bottom: 0.6rem;
+  }
+
+  textarea#topic {
+    width: 100%;
+    background: white;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    padding: 0.7rem 0.9rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    color: var(--ink);
+    resize: none;
+    height: 80px;
+    transition: border-color 0.2s;
+  }
+  textarea#topic:focus { outline: none; border-color: var(--accent); }
+
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.7rem;
+  }
+  .preset-btn {
+    font-size: 0.7rem;
+    font-family: 'DM Mono', monospace;
+    padding: 0.25rem 0.6rem;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .preset-btn:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  #run-btn {
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-family: 'DM Serif Display', serif;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  #run-btn:hover { background: #a83520; transform: translateY(-1px); }
+  #run-btn:disabled { background: var(--muted); cursor: not-allowed; transform: none; }
+
+  /* ── Reports list ── */
+  .reports-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0.75rem 1rem;
+  }
+  .reports-header {
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    padding: 0.5rem 0.5rem 0.75rem;
+  }
+  .report-item {
+    padding: 0.7rem 0.75rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 0.25rem;
+    border: 1px solid transparent;
+  }
+  .report-item:hover { background: white; border-color: var(--border); }
+  .report-item.active { background: white; border-color: var(--accent); }
+  .report-item .r-name {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .report-item .r-meta {
+    font-size: 0.67rem;
+    color: var(--muted);
+    margin-top: 0.2rem;
+  }
+
+  /* ── Main panel ── */
+  .main {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    overflow: hidden;
+  }
+
+  .panel {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel:last-child { border-bottom: none; }
+
+  .panel-header {
+    padding: 0.6rem 1.25rem;
+    background: var(--cream);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* ── Agent Log ── */
+  #log-panel {
+    overflow-y: auto;
+    padding: 1rem 1.25rem;
+    flex: 1;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    line-height: 1.7;
+  }
+
+  .log-entry {
+    display: grid;
+    grid-template-columns: 55px 1fr;
+    gap: 0.5rem;
+    padding: 0.2rem 0;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+  .log-time { color: var(--muted); font-size: 0.68rem; padding-top: 1px; }
+  .log-msg { color: var(--ink); }
+  .log-msg.tool { color: var(--accent); }
+  .log-msg.result { color: var(--accent2); }
+  .log-msg.error { color: #c0392b; }
+  .log-msg.thinking { color: #7f6b55; font-style: italic; }
+  .log-msg.text { color: #4a4035; }
+
+  .log-chip {
+    display: inline-block;
+    padding: 0 0.35rem;
+    background: var(--tool-bg);
+    color: var(--tool-text);
+    border-radius: 3px;
+    font-size: 0.65rem;
+    margin-right: 0.3rem;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 8px; height: 8px;
+    border: 1.5px solid var(--muted);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 0.4rem;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Report viewer ── */
+  #report-viewer {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem 2rem;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--muted);
+    font-family: 'DM Serif Display', serif;
+    font-style: italic;
+    font-size: 1.1rem;
+    gap: 0.5rem;
+  }
+  .empty-state small {
+    font-family: 'DM Sans', sans-serif;
+    font-style: normal;
+    font-size: 0.78rem;
+  }
+
+  /* Markdown rendering */
+  .md h1 { font-family: 'DM Serif Display', serif; font-size: 1.5rem; margin-bottom: 0.75rem; color: var(--ink); border-bottom: 2px solid var(--accent); padding-bottom: 0.5rem; }
+  .md h2 { font-family: 'DM Serif Display', serif; font-size: 1.15rem; margin: 1.25rem 0 0.5rem; color: var(--ink); }
+  .md h3 { font-size: 0.9rem; font-weight: 500; margin: 0.9rem 0 0.4rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .md p { margin-bottom: 0.7rem; line-height: 1.7; font-size: 0.9rem; }
+  .md ul, .md ol { margin: 0.5rem 0 0.7rem 1.5rem; }
+  .md li { margin-bottom: 0.3rem; font-size: 0.88rem; line-height: 1.6; }
+  .md strong { color: var(--accent); font-weight: 600; }
+  .md code { font-family: 'DM Mono', monospace; font-size: 0.82rem; background: var(--cream); padding: 0.1rem 0.3rem; border-radius: 3px; }
+  .md blockquote { border-left: 3px solid var(--accent); padding-left: 1rem; color: var(--muted); margin: 0.7rem 0; }
+  .md hr { border: none; border-top: 1px solid var(--border); margin: 1.2rem 0; }
+  .md table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.75rem 0; }
+  .md th { background: var(--ink); color: var(--paper); padding: 0.4rem 0.7rem; text-align: left; }
+  .md td { padding: 0.4rem 0.7rem; border-bottom: 1px solid var(--border); }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AI Research Agent</h1>
+  <span>Autonomous · Multi-step · Agentic</span>
+</header>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <label>Research Topic</label>
+      <textarea id="topic" placeholder="e.g. Latest advances in AI agents and autonomous systems 2025"></textarea>
+      <div class="presets">
+        <button class="preset-btn" onclick="setTopic('AI agents and autonomous systems 2025')">🤖 Agents</button>
+        <button class="preset-btn" onclick="setTopic('Mixture of experts LLM architectures')">🧠 MoE</button>
+        <button class="preset-btn" onclick="setTopic('Multimodal vision language models')">👁️ Vision</button>
+        <button class="preset-btn" onclick="setTopic('AI safety and alignment techniques')">🛡️ Safety</button>
+        <button class="preset-btn" onclick="setTopic('Diffusion models for video generation')">🎬 Video</button>
+      </div>
+      <button id="run-btn" onclick="startResearch()">
+        <span id="btn-icon">▶</span> Run Research Agent
+      </button>
+    </div>
+
+    <div class="reports-list">
+      <div class="reports-header">Saved Reports</div>
+      <div id="reports-container">
+        <div style="font-family:'DM Mono',monospace;font-size:0.72rem;color:var(--muted);padding:0.5rem;">
+          No reports yet.
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>Agent Activity Log</span>
+        <span id="log-status" style="color:var(--muted)">Idle</span>
+      </div>
+      <div id="log-panel">
+        <div class="log-entry">
+          <span class="log-time">--:--</span>
+          <span class="log-msg thinking">Enter a topic and click Run to start the agent...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <span>Report Viewer</span>
+        <span id="report-name" style="color:var(--ink)"></span>
+      </div>
+      <div id="report-viewer">
+        <div class="empty-state">
+          <span>No report loaded</span>
+          <small>Run the agent or click a saved report</small>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+// ── Markdown renderer (minimal) ──────────────────────────────────────────────
+function renderMd(md) {
+  let html = md
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/^#{3}\s(.+)$/gm, '<h3>$1</h3>')
+    .replace(/^#{2}\s(.+)$/gm, '<h2>$1</h2>')
+    .replace(/^#{1}\s(.+)$/gm, '<h1>$1</h1>')
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/^---$/gm, '<hr>')
+    .replace(/^\s*[-*]\s(.+)$/gm, '<li>$1</li>')
+    .replace(/^\d+\.\s(.+)$/gm, '<li>$1</li>')
+    .replace(/(<li>[\s\S]*?<\/li>)(?=\n(?!<li>))/g, '<ul>$&</ul>')
+    .replace(/^(?!<[h|u|o|l|h|b|p])\S.+$/gm, '<p>$&</p>')
+    .replace(/\n\n/g, '');
+  return '<div class="md">' + html + '</div>';
+}
+
+// ── State ────────────────────────────────────────────────────────────────────
+let currentTaskId = null;
+let eventSource = null;
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+function setTopic(t) {
+  document.getElementById('topic').value = t;
+}
+
+function addLog(entry) {
+  const panel = document.getElementById('log-panel');
+  const div = document.createElement('div');
+  div.className = 'log-entry';
+
+  let cls = entry.type;
+  let icon = '';
+  let text = '';
+
+  if (entry.type === 'tool') {
+    icon = `<span class="log-chip">${entry.tool}</span>`;
+    text = entry.input || '';
+    cls = 'tool';
+  } else if (entry.type === 'result') {
+    icon = `<span class="log-chip" style="background:#2d6a4f">${entry.tool}</span>`;
+    text = entry.summary || '';
+    cls = 'result';
+  } else {
+    text = entry.message || '';
+  }
+
+  div.innerHTML = `
+    <span class="log-time">${entry.ts || '--:--'}</span>
+    <span class="log-msg ${cls}">${icon}${escHtml(text)}</span>
+  `;
+  panel.appendChild(div);
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function setRunning(running) {
+  const btn = document.getElementById('run-btn');
+  const icon = document.getElementById('btn-icon');
+  const status = document.getElementById('log-status');
+  btn.disabled = running;
+  if (running) {
+    icon.innerHTML = '<span class="spinner"></span>';
+    status.textContent = 'Running';
+    status.style.color = 'var(--accent)';
+  } else {
+    icon.textContent = '▶';
+    status.textContent = 'Idle';
+    status.style.color = 'var(--muted)';
+  }
+}
+
+// ── Start research ────────────────────────────────────────────────────────────
+async function startResearch() {
+  const topic = document.getElementById('topic').value.trim();
+  if (!topic) { alert('Please enter a research topic.'); return; }
+
+  // Clear log
+  document.getElementById('log-panel').innerHTML = '';
+  setRunning(true);
+
+  if (eventSource) { eventSource.close(); }
+
+  const res = await fetch('/api/research', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ topic }),
+  });
+  const data = await res.json();
+  if (data.error) { alert(data.error); setRunning(false); return; }
+
+  currentTaskId = data.task_id;
+  eventSource = new EventSource(`/api/stream/${currentTaskId}`);
+
+  eventSource.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'heartbeat') return;
+
+    addLog(msg);
+
+    if (msg.type === 'done') {
+      setRunning(false);
+      eventSource.close();
+      loadReports();
+      if (msg.report_path) {
+        setTimeout(() => loadReport(msg.report_path.split('/').pop()), 500);
+      }
+    }
+  };
+
+  eventSource.onerror = () => {
+    setRunning(false);
+    eventSource.close();
+  };
+}
+
+// ── Reports ───────────────────────────────────────────────────────────────────
+async function loadReports() {
+  const res = await fetch('/api/reports');
+  const reports = await res.json();
+  const container = document.getElementById('reports-container');
+  container.innerHTML = '';
+
+  if (!reports.length) {
+    container.innerHTML = '<div style="font-family:\'DM Mono\',monospace;font-size:0.72rem;color:var(--muted);padding:0.5rem;">No reports yet.</div>';
+    return;
+  }
+
+  reports.forEach(r => {
+    const div = document.createElement('div');
+    div.className = 'report-item';
+    div.innerHTML = `
+      <div class="r-name">${r.filename}</div>
+      <div class="r-meta">${r.modified} · ${(r.size/1024).toFixed(1)} KB</div>
+    `;
+    div.onclick = () => {
+      document.querySelectorAll('.report-item').forEach(el => el.classList.remove('active'));
+      div.classList.add('active');
+      loadReport(r.filename);
+    };
+    container.appendChild(div);
+  });
+}
+
+async function loadReport(filename) {
+  const res = await fetch(`/api/reports/${filename}`);
+  const data = await res.json();
+  const viewer = document.getElementById('report-viewer');
+  document.getElementById('report-name').textContent = filename;
+  viewer.innerHTML = renderMd(data.content);
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+loadReports();
+</script>
+</body>
+</html>
